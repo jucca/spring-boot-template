@@ -15,7 +15,7 @@ Working example to copy: `com.example.app.user` and `com.example.app.notificatio
 | `@ApplicationModuleTest` + `PublishedEvents` | See `UserModuleEventTest`. |
 | `/actuator/modulith` | Runtime module graph, named interfaces, incomplete event publication count. |
 | Documentation (PlantUML / AsciiDoc) | `ModulithStructureTest#writesDocumentation()` writes under `core/core-api/target/spring-modulith-docs/`. |
-| Module-level observability | `spring-modulith-observability` wraps cross-module calls in Micrometer Observations. Spans look like `[<app>] <ModuleName>` with `module.key`, `module.method`, `module.invocation-type`. Event publications become `modulith_events_processed_total{module_name, event_type}`. |
+| Module-level observability | `spring-modulith-observability-core` (runtime) + `spring-modulith-observability-api` (compile, for customizers) wraps cross-module calls in Micrometer Observations. Spans look like `[<app>] <ModuleName>` with `module.key`, `module.method`, `module.invocation-type`. Event publications become `modulith_events_processed_total{module_name, event_type}`. |
 | Module name in MDC | `ModuleNameMdcPropagator` (in `core-api`, next to `Application.java`) puts the current module key into MDC as `module`. Loki can filter on it. |
 
 ## What's not active (add only when needed)

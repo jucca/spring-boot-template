@@ -4,7 +4,7 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 
 import org.slf4j.MDC;
-import org.springframework.modulith.observability.support.ModulithContext;
+import org.springframework.modulith.observability.ModulithContext;
 import org.springframework.stereotype.Component;
 
 import io.micrometer.observation.Observation;
@@ -17,7 +17,7 @@ import io.micrometer.observation.ObservationHandler;
  * {@code {service_name="spring-boot-template"} | module="user"}.
  *
  * <p>Lives next to {@code Application.java} (not in a domain sub-package) so Modulith
- * doesn't treat it as a business module. Tied to {@code spring-modulith-observability},
+ * doesn't treat it as a business module. Tied to {@code spring-modulith-observability-api},
  * which is why this is in {@code core-api} rather than the generic
  * {@code support/observability} module.
  *
@@ -26,9 +26,7 @@ import io.micrometer.observation.ObservationHandler;
  *
  * <p><b>Implementation note</b>: at {@code onStart} time the Modulith Observation's
  * KeyValues are empty (the convention populates them lazily). We therefore read the
- * module identifier directly from {@link ModulithContext}. That class lives under a
- * {@code .support} sub-package which means Modulith may rename it in a future minor
- * release — if you upgrade and this breaks, look for the renamed type.
+ * module identifier directly from {@link ModulithContext}.
  */
 @Component
 class ModuleNameMdcPropagator implements ObservationHandler<ModulithContext> {

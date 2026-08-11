@@ -6,8 +6,8 @@ Base Spring Boot service for new development work. Use this repository as the st
 
 | Area | What you get |
 |------|----------------|
-| Runtime | Spring Boot 4.0.2, Java 17, Maven Wrapper 3.9.9 |
-| Structure | Multi-module Maven (technical layers) + Spring Modulith 2.0.6 (business modules) |
+| Runtime | Spring Boot 4.1.0, Java 17, Maven Wrapper 3.9.9 |
+| Structure | Multi-module Maven (technical layers) + Spring Modulith 2.1.0 (business modules) |
 | Domain sample | User registration API (`/api/v1/users`) |
 | Persistence | JPA/Hibernate 7 + Flyway; Redis cache adapter |
 | HTTP clients | `@HttpExchange` + `RestClient` (no Feign) |
@@ -21,10 +21,10 @@ Base Spring Boot service for new development work. Use this repository as the st
 | Component | Version |
 |-----------|---------|
 | Java | 17 |
-| Spring Boot | 4.0.2 |
-| Spring Modulith | 2.0.6 |
-| Spring Framework | 7.0.3 |
-| Hibernate ORM | 7.2.1 |
+| Spring Boot | 4.1.0 |
+| Spring Modulith | 2.1.0 |
+| Spring Framework | 7.0.8 |
+| Hibernate ORM | 7.4.1 |
 | Jackson | 3.x (`tools.jackson.*`) |
 | Tomcat | 11.0.15 |
 | Maven | 3.9.9 (wrapper — use `./mvnw` or `.\mvnw.cmd` on Windows) |
