@@ -34,9 +34,10 @@ settings.xml
 **/application-local-secrets.yml
 **/application-local-secrets.yaml
 
-# Generated sources / agent scratch
+# Generated sources / agent scratch (construction tooling — not for template users)
 **/generated/
-.superpowers/sdd/
+.superpowers/
+docs/superpowers/
 .cursor/
 
 # Logs / crash dumps
