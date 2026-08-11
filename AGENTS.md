@@ -6,7 +6,7 @@ Deeper docs: `ARCHITECTURE.md`, `docs/MODULITH.md`, `docs/NEXUS.md`, `local-stac
 
 ## Stack baseline
 
-Spring Boot **4.0.2**, Spring Modulith **2.0.6**, **Java 17**, Hibernate 7, Jackson 3 (`tools.jackson.*`). Observability via OTLP.
+Spring Boot **4.1.0**, Spring Modulith **2.1.0**, **Java 17**, Hibernate 7, Jackson 3 (`tools.jackson.*`). Observability via OTLP.
 
 Single bootable module: `core/core-api`. Every other module is a library JAR registered via `META-INF/spring/...AutoConfiguration.imports`.
 
