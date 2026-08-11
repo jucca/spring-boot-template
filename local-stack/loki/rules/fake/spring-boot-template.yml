@@ -1,0 +1,13 @@
+groups:
+  - name: spring-boot-template
+    rules:
+      - alert: ErrorLogSpike
+        expr: |
+          sum by (service_name) (rate({service_name=~".+"} | severity_text="ERROR" [5m])) > 0.5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Error log rate > 0.5/s on {{ $labels.service_name }}"
+          description: "Spiking error logs — correlate with traces in Tempo (click trace_id in the log line)."
+          dashboard: "http://localhost:3000/d/logs-overview?var-service={{ $labels.service_name }}&from=now-30m&to=now"

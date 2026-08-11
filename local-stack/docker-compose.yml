@@ -1,0 +1,134 @@
+# Local app dependencies + observability stack.
+#
+# Usage:
+#   docker compose -f local-stack/docker-compose.yml up -d
+#   ./mvnw -pl core/core-api -am spring-boot:run
+#   open http://localhost:3000   (Grafana, anonymous admin)
+#
+# Brings up Redis (app dependency) and OTel backends. The Spring Boot app
+# (host:8080 via bootRun) talks to Redis on localhost:6379 and sends OTLP
+# to localhost:4318 — both exposed below.
+
+name: spring-boot-template-local
+
+services:
+  redis:
+    image: redis:7.4-alpine
+    container_name: redis
+    command: ["redis-server", "--requirepass", "localdev"]
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "localdev", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.120.0
+    container_name: otel-collector
+    command: ["--config=/etc/otelcol/config.yaml"]
+    volumes:
+      - ./otel-collector/config.yaml:/etc/otelcol/config.yaml:ro
+    ports:
+      - "4317:4317"   # OTLP gRPC
+      - "4318:4318"   # OTLP HTTP (Spring Boot default)
+      - "8889:8889"   # Collector's own /metrics (for Prometheus self-scrape)
+    depends_on:
+      - tempo
+      - loki
+      - prometheus
+
+  tempo:
+    image: grafana/tempo:2.6.0
+    container_name: tempo
+    command: ["-config.file=/etc/tempo.yaml"]
+    volumes:
+      - ./tempo/tempo.yaml:/etc/tempo.yaml:ro
+      - tempo-data:/var/tempo
+    ports:
+      - "3200:3200"   # Tempo query API
+      - "4319:4317"   # Tempo's own OTLP gRPC (collector forwards here)
+
+  loki:
+    image: grafana/loki:3.3.0
+    container_name: loki
+    command: ["-config.file=/etc/loki/loki.yaml"]
+    volumes:
+      - ./loki/loki.yaml:/etc/loki/loki.yaml:ro
+      - ./loki/rules:/etc/loki/rules:ro
+      - loki-data:/loki
+    ports:
+      - "3100:3100"
+
+  prometheus:
+    image: prom/prometheus:v3.0.1
+    container_name: prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--web.enable-otlp-receiver"
+      - "--web.enable-remote-write-receiver"
+      - "--enable-feature=native-histograms"
+      - "--web.external-url=http://localhost:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "9090:9090"
+
+  alertmanager:
+    image: prom/alertmanager:v0.28.0
+    container_name: alertmanager
+    user: root
+    entrypoint: ["/bin/sh"]
+    command:
+      - "-c"
+      - |
+        WEBHOOK=${ALERT_WEBHOOK_URL:-http://localhost:9999/no-webhook-configured}
+        SLACK=${SLACK_WEBHOOK_URL:-http://localhost:9999/no-slack-configured}
+        sed -e "s|@@WEBHOOK_URL@@|$$WEBHOOK|g" \
+            -e "s|@@SLACK_WEBHOOK@@|$$SLACK|g" \
+            /etc/alertmanager/alertmanager.template.yml > /tmp/alertmanager.yml
+        exec /bin/alertmanager \
+            --config.file=/tmp/alertmanager.yml \
+            --storage.path=/alertmanager \
+            --web.external-url=http://localhost:9093
+    environment:
+      ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-}
+      SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:-}
+    volumes:
+      - ./alertmanager/alertmanager.template.yml:/etc/alertmanager/alertmanager.template.yml:ro
+      - alertmanager-data:/alertmanager
+    ports:
+      - "9093:9093"
+
+  grafana:
+    image: grafana/grafana:11.4.0
+    container_name: grafana
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_FEATURE_TOGGLES_ENABLE: "traceqlEditor traceqlSearch"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "3000:3000"
+    depends_on:
+      - tempo
+      - loki
+      - prometheus
+      - alertmanager
+
+volumes:
+  redis-data:
+  tempo-data:
+  loki-data:
+  prometheus-data:
+  grafana-data:
+  alertmanager-data:

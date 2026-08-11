@@ -1,0 +1,105 @@
+{
+  "title": "03 · Database (HikariCP)",
+  "uid": "db-hikari",
+  "tags": ["spring-boot-template", "essential"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "refresh": "30s",
+  "time": {"from": "now-1h", "to": "now"},
+  "templating": {
+    "list": [
+      {
+        "name": "job",
+        "label": "service",
+        "type": "query",
+        "datasource": {"type": "prometheus", "uid": "prometheus"},
+        "query": {"qryType": 1, "query": "label_values(hikaricp_connections, job)"},
+        "current": {"text": "spring-boot-template", "value": "spring-boot-template"},
+        "refresh": 2
+      },
+      {
+        "name": "pool",
+        "label": "pool",
+        "type": "query",
+        "datasource": {"type": "prometheus", "uid": "prometheus"},
+        "query": {"qryType": 1, "query": "label_values(hikaricp_connections{job=\"$job\"}, pool)"},
+        "current": {"text": "HikariPool-1", "value": "HikariPool-1"},
+        "refresh": 2
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1, "title": "Active connections", "type": "stat",
+      "gridPos": {"h": 4, "w": 6, "x": 0, "y": 0},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"expr": "hikaricp_connections_active{job=\"$job\",pool=\"$pool\"}", "refId": "A"}],
+      "fieldConfig": {"defaults": {"unit": "short"}},
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "graphMode": "area", "colorMode": "value"}
+    },
+    {
+      "id": 2, "title": "Idle", "type": "stat",
+      "gridPos": {"h": 4, "w": 6, "x": 6, "y": 0},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"expr": "hikaricp_connections_idle{job=\"$job\",pool=\"$pool\"}", "refId": "A"}],
+      "fieldConfig": {"defaults": {"unit": "short"}},
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "graphMode": "area", "colorMode": "value"}
+    },
+    {
+      "id": 3, "title": "Pending (waiting threads)", "type": "stat",
+      "gridPos": {"h": 4, "w": 6, "x": 12, "y": 0},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"expr": "hikaricp_connections_pending{job=\"$job\",pool=\"$pool\"}", "refId": "A"}],
+      "fieldConfig": {"defaults": {"unit": "short", "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "yellow", "value": 1}, {"color": "red", "value": 5}]}}},
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "graphMode": "area", "colorMode": "value"}
+    },
+    {
+      "id": 4, "title": "Pool utilization", "type": "stat",
+      "gridPos": {"h": 4, "w": 6, "x": 18, "y": 0},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"expr": "hikaricp_connections_active{job=\"$job\",pool=\"$pool\"} / hikaricp_connections_max{job=\"$job\",pool=\"$pool\"}", "refId": "A"}],
+      "fieldConfig": {"defaults": {"unit": "percentunit", "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "yellow", "value": 0.7}, {"color": "red", "value": 0.9}]}}},
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "graphMode": "area", "colorMode": "value"}
+    },
+    {
+      "id": 5, "title": "Connection states", "type": "timeseries",
+      "gridPos": {"h": 9, "w": 12, "x": 0, "y": 4},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [
+        {"expr": "hikaricp_connections_active{job=\"$job\",pool=\"$pool\"}", "legendFormat": "active", "refId": "A"},
+        {"expr": "hikaricp_connections_idle{job=\"$job\",pool=\"$pool\"}", "legendFormat": "idle", "refId": "B"},
+        {"expr": "hikaricp_connections_pending{job=\"$job\",pool=\"$pool\"}", "legendFormat": "pending", "refId": "C"},
+        {"expr": "hikaricp_connections_max{job=\"$job\",pool=\"$pool\"}", "legendFormat": "max", "refId": "D"}
+      ],
+      "fieldConfig": {"defaults": {"unit": "short", "custom": {"drawStyle": "line", "fillOpacity": 20}}}
+    },
+    {
+      "id": 6, "title": "Acquire time percentiles", "type": "timeseries",
+      "gridPos": {"h": 9, "w": 12, "x": 12, "y": 4},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [
+        {"expr": "histogram_quantile(0.50, sum by (le) (rate(hikaricp_connections_acquire_milliseconds_bucket{job=\"$job\",pool=\"$pool\"}[$__rate_interval])))", "legendFormat": "p50", "refId": "A"},
+        {"expr": "histogram_quantile(0.95, sum by (le) (rate(hikaricp_connections_acquire_milliseconds_bucket{job=\"$job\",pool=\"$pool\"}[$__rate_interval])))", "legendFormat": "p95", "refId": "B"},
+        {"expr": "histogram_quantile(0.99, sum by (le) (rate(hikaricp_connections_acquire_milliseconds_bucket{job=\"$job\",pool=\"$pool\"}[$__rate_interval])))", "legendFormat": "p99", "refId": "C"}
+      ],
+      "fieldConfig": {"defaults": {"unit": "ms"}}
+    },
+    {
+      "id": 7, "title": "Connection usage time", "type": "timeseries",
+      "gridPos": {"h": 9, "w": 12, "x": 0, "y": 13},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [
+        {"expr": "histogram_quantile(0.95, sum by (le) (rate(hikaricp_connections_usage_milliseconds_bucket{job=\"$job\",pool=\"$pool\"}[$__rate_interval])))", "legendFormat": "p95 hold time", "refId": "A"},
+        {"expr": "histogram_quantile(0.95, sum by (le) (rate(hikaricp_connections_creation_milliseconds_bucket{job=\"$job\",pool=\"$pool\"}[$__rate_interval])))", "legendFormat": "p95 creation time", "refId": "B"}
+      ],
+      "fieldConfig": {"defaults": {"unit": "ms"}}
+    },
+    {
+      "id": 8, "title": "Timeouts (acquire failures)", "type": "timeseries",
+      "gridPos": {"h": 9, "w": 12, "x": 12, "y": 13},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"expr": "rate(hikaricp_connections_timeout_total{job=\"$job\",pool=\"$pool\"}[$__rate_interval])", "legendFormat": "{{pool}}", "refId": "A"}],
+      "fieldConfig": {"defaults": {"unit": "ops", "custom": {"drawStyle": "bars", "fillOpacity": 70}, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 0.01}]}}}
+    }
+  ]
+}

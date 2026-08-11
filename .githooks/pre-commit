@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Pre-commit: fast formatting check only.
+#
+# Enable with:  git config core.hookspath .githooks
+#
+# Windows:
+#   - Run the enable command from Git Bash or WSL (this hook is bash).
+#   - Native PowerShell can still format with:  .\mvnw.cmd spotless:apply
+#
+# Philosophy:
+#   - This hook must finish in <3s. Anything slower gets disabled by devs.
+#   - Full test suite + Modulith verification runs in CI, not here.
+#   - `spotless:check` is roughly 1s once the Maven daemon/JVM is warm.
+#
+# If you see a format violation, fix then re-commit:
+#   Unix / WSL / Git Bash:  ./mvnw spotless:apply
+#   Native PowerShell:      .\mvnw.cmd spotless:apply
+
+set -e
+
+./mvnw -q spotless:check || {
+    echo
+    echo "Formatting violations. Fix with:"
+    echo "     ./mvnw spotless:apply"
+    echo "  or .\\mvnw.cmd spotless:apply   (native Windows PowerShell)"
+    echo
+    exit 1
+}

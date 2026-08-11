@@ -1,0 +1,70 @@
+{
+  "title": "04 · Logs (Loki)",
+  "uid": "logs-overview",
+  "tags": ["spring-boot-template", "essential"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "refresh": "30s",
+  "time": {"from": "now-1h", "to": "now"},
+  "templating": {
+    "list": [
+      {
+        "name": "service",
+        "label": "service",
+        "type": "query",
+        "datasource": {"type": "loki", "uid": "loki"},
+        "query": "label_values(service_name)",
+        "current": {"text": "spring-boot-template", "value": "spring-boot-template"},
+        "refresh": 2
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1, "title": "Log rate", "type": "stat",
+      "gridPos": {"h": 4, "w": 6, "x": 0, "y": 0},
+      "datasource": {"type": "loki", "uid": "loki"},
+      "targets": [{"expr": "sum(rate({service_name=\"$service\"}[$__interval]))", "refId": "A"}],
+      "fieldConfig": {"defaults": {"unit": "logs/s"}},
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "graphMode": "area", "colorMode": "value"}
+    },
+    {
+      "id": 2, "title": "Error rate", "type": "stat",
+      "gridPos": {"h": 4, "w": 6, "x": 6, "y": 0},
+      "datasource": {"type": "loki", "uid": "loki"},
+      "targets": [{"expr": "sum(rate({service_name=\"$service\"} | severity_text=\"ERROR\" [$__interval]))", "refId": "A"}],
+      "fieldConfig": {"defaults": {"unit": "logs/s", "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "yellow", "value": 0.1}, {"color": "red", "value": 1}]}}},
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "graphMode": "area", "colorMode": "value"}
+    },
+    {
+      "id": 3, "title": "Warn rate", "type": "stat",
+      "gridPos": {"h": 4, "w": 6, "x": 12, "y": 0},
+      "datasource": {"type": "loki", "uid": "loki"},
+      "targets": [{"expr": "sum(rate({service_name=\"$service\"} | severity_text=\"WARN\" [$__interval]))", "refId": "A"}],
+      "fieldConfig": {"defaults": {"unit": "logs/s"}},
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "graphMode": "area", "colorMode": "value"}
+    },
+    {
+      "id": 4, "title": "Total 1h", "type": "stat",
+      "gridPos": {"h": 4, "w": 6, "x": 18, "y": 0},
+      "datasource": {"type": "loki", "uid": "loki"},
+      "targets": [{"expr": "sum(count_over_time({service_name=\"$service\"}[1h]))", "refId": "A"}],
+      "fieldConfig": {"defaults": {"unit": "short"}},
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "graphMode": "area", "colorMode": "value"}
+    },
+    {
+      "id": 5, "title": "Logs by severity", "type": "timeseries",
+      "gridPos": {"h": 9, "w": 24, "x": 0, "y": 4},
+      "datasource": {"type": "loki", "uid": "loki"},
+      "targets": [{"expr": "sum by (severity_text) (rate({service_name=\"$service\"} | severity_text != \"\" [$__interval]))", "legendFormat": "{{severity_text}}", "refId": "A"}],
+      "fieldConfig": {"defaults": {"unit": "logs/s", "custom": {"drawStyle": "bars", "fillOpacity": 70, "stacking": {"mode": "normal"}}}}
+    },
+    {
+      "id": 6, "title": "Recent errors", "type": "logs",
+      "gridPos": {"h": 14, "w": 24, "x": 0, "y": 13},
+      "datasource": {"type": "loki", "uid": "loki"},
+      "targets": [{"expr": "{service_name=\"$service\"} | severity_text=~\"ERROR|WARN\"", "refId": "A"}],
+      "options": {"showTime": true, "showLabels": false, "showCommonLabels": false, "wrapLogMessage": true, "sortOrder": "Descending", "dedupStrategy": "none"}
+    }
+  ]
+}

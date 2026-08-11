@@ -1,0 +1,56 @@
+# Placeholders @@WEBHOOK_URL@@ and @@SLACK_WEBHOOK@@ are substituted by the
+# entrypoint shell wrapper in docker-compose.yml using the env vars
+# ALERT_WEBHOOK_URL and SLACK_WEBHOOK_URL respectively. Set in a .env file or
+# in the shell that runs `docker compose up`.
+#
+# Both receivers are always wired; whichever URL you set, that channel fires.
+# Leave the other empty and it harmlessly POSTs to a localhost dead-end.
+
+global:
+  resolve_timeout: 5m
+
+route:
+  receiver: 'default-webhook'
+  group_by: ['alertname', 'service_name']
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  routes:
+    # Critical alerts page faster
+    - matchers:
+        - severity = "critical"
+      group_wait: 10s
+      continue: true
+    # Always fan out to Slack receiver as well (no-op if SLACK_WEBHOOK_URL unset)
+    - receiver: 'slack'
+      continue: true
+
+inhibit_rules:
+  # When the app stops reporting, mute everything else for that service
+  - source_matchers:
+      - alertname = "AppMetricsAbsent"
+    target_matchers:
+      - severity =~ "warning|critical"
+    equal: ['service_name']
+
+receivers:
+  - name: 'default-webhook'
+    webhook_configs:
+      - url: '@@WEBHOOK_URL@@'
+        send_resolved: true
+        max_alerts: 0
+
+  - name: 'slack'
+    slack_configs:
+      - api_url: '@@SLACK_WEBHOOK@@'
+        channel: '#alerts'
+        send_resolved: true
+        title: '{{ if eq .Status "firing" }}🚨{{ else }}✅{{ end }} [{{ .Status | toUpper }}] {{ .GroupLabels.alertname }}'
+        text: |
+          {{ range .Alerts }}
+          *severity*: `{{ .Labels.severity }}`
+          {{ with .Labels.service_name }}*service*: `{{ . }}`{{ end }}
+          *summary*: {{ .Annotations.summary }}
+          {{ with .Annotations.description }}*details*: {{ . }}{{ end }}
+          {{ with .Annotations.dashboard }}🔥 <{{ . }}|Open dashboard>  ·  {{ end }}{{ with .Annotations.runbook_url }}📖 <{{ . }}|Runbook>  ·  {{ end }}{{ with .GeneratorURL }}🔍 <{{ . }}|raw query>{{ end }}
+          {{ end }}

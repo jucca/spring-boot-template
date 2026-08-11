@@ -1,0 +1,123 @@
+# Essential SRE alerts. Severity convention:
+#   critical = page someone now
+#   warning  = look at it during the next business hours
+#
+# Each alert includes a `dashboard` annotation that the Slack template renders
+# as a one-click jump to the relevant Grafana panel — the destination people
+# should actually look at when paged.
+
+groups:
+  - name: api
+    rules:
+      - alert: HighErrorRate
+        expr: |
+          sum by (service) (rate(traces_spanmetrics_calls_total{span_kind="SPAN_KIND_SERVER",status_code="STATUS_CODE_ERROR"}[5m]))
+            / clamp_min(sum by (service) (rate(traces_spanmetrics_calls_total{span_kind="SPAN_KIND_SERVER"}[5m])), 1e-9) > 0.01
+        for: 5m
+        labels:
+          severity: warning
+          service_name: "{{ $labels.service }}"
+        annotations:
+          summary: "Error rate above 1% on {{ $labels.service }}"
+          description: "5xx rate is {{ $value | humanizePercentage }} over the last 5 minutes."
+          dashboard: "http://localhost:3000/d/api-red?var-service={{ $labels.service }}&from=now-30m&to=now"
+
+      - alert: CriticalErrorRate
+        expr: |
+          sum by (service) (rate(traces_spanmetrics_calls_total{span_kind="SPAN_KIND_SERVER",status_code="STATUS_CODE_ERROR"}[2m]))
+            / clamp_min(sum by (service) (rate(traces_spanmetrics_calls_total{span_kind="SPAN_KIND_SERVER"}[2m])), 1e-9) > 0.05
+        for: 2m
+        labels:
+          severity: critical
+          service_name: "{{ $labels.service }}"
+        annotations:
+          summary: "Error rate above 5% on {{ $labels.service }}"
+          description: "Sustained {{ $value | humanizePercentage }} error rate — page on-call."
+          dashboard: "http://localhost:3000/d/api-red?var-service={{ $labels.service }}&from=now-30m&to=now"
+
+      - alert: HighLatencyP99
+        expr: |
+          histogram_quantile(0.99,
+            sum by (le, service) (rate(traces_spanmetrics_latency_bucket{span_kind="SPAN_KIND_SERVER"}[5m]))) > 1
+        for: 10m
+        labels:
+          severity: warning
+          service_name: "{{ $labels.service }}"
+        annotations:
+          summary: "p99 latency above 1s on {{ $labels.service }}"
+          description: "Current p99 = {{ $value }}s."
+          dashboard: "http://localhost:3000/d/api-red?var-service={{ $labels.service }}&from=now-30m&to=now"
+
+  - name: jvm
+    rules:
+      - alert: HeapNearLimit
+        expr: |
+          sum by (job) (jvm_memory_used_bytes{area="heap"})
+            / sum by (job) (jvm_memory_max_bytes{area="heap"}) > 0.85
+        for: 10m
+        labels:
+          severity: warning
+          service_name: "{{ $labels.job }}"
+        annotations:
+          summary: "Heap > 85% on {{ $labels.job }}"
+          description: "Used/max = {{ $value | humanizePercentage }}. Inspect heap dump or scale."
+          dashboard: "http://localhost:3000/d/jvm-health?var-job={{ $labels.job }}&from=now-30m&to=now"
+
+      - alert: HeapCritical
+        expr: |
+          sum by (job) (jvm_memory_used_bytes{area="heap"})
+            / sum by (job) (jvm_memory_max_bytes{area="heap"}) > 0.95
+        for: 3m
+        labels:
+          severity: critical
+          service_name: "{{ $labels.job }}"
+        annotations:
+          summary: "Heap > 95% on {{ $labels.job }} — OOM imminent"
+          dashboard: "http://localhost:3000/d/jvm-health?var-job={{ $labels.job }}&from=now-30m&to=now"
+
+      - alert: HighProcessCpu
+        expr: process_cpu_usage > 0.85
+        for: 10m
+        labels:
+          severity: warning
+          service_name: "{{ $labels.job }}"
+        annotations:
+          summary: "Process CPU > 85% on {{ $labels.job }}"
+          dashboard: "http://localhost:3000/d/jvm-health?var-job={{ $labels.job }}&from=now-30m&to=now"
+
+  - name: database
+    rules:
+      - alert: HikariCpPendingHigh
+        expr: hikaricp_connections_pending > 0
+        for: 5m
+        labels:
+          severity: warning
+          service_name: "{{ $labels.job }}"
+        annotations:
+          summary: "HikariCP threads waiting for a connection ({{ $labels.pool }})"
+          description: "{{ $value }} threads pending — pool likely under-sized for current load."
+          dashboard: "http://localhost:3000/d/db-hikari?var-job={{ $labels.job }}&var-pool={{ $labels.pool }}&from=now-30m&to=now"
+
+      - alert: HikariCpExhausted
+        expr: |
+          hikaricp_connections_active / hikaricp_connections_max >= 0.95
+        for: 2m
+        labels:
+          severity: critical
+          service_name: "{{ $labels.job }}"
+        annotations:
+          summary: "HikariCP pool >= 95% on {{ $labels.pool }}"
+          dashboard: "http://localhost:3000/d/db-hikari?var-job={{ $labels.job }}&var-pool={{ $labels.pool }}&from=now-30m&to=now"
+
+  - name: availability
+    rules:
+      - alert: AppMetricsAbsent
+        expr: absent_over_time(jvm_memory_used_bytes{job="spring-boot-template"}[5m])
+        for: 1m
+        labels:
+          severity: critical
+          service_name: spring-boot-template
+        annotations:
+          summary: "No metrics from spring-boot-template for 5+ minutes"
+          description: "Either the app is down, the collector is broken, or OTLP push is failing."
+          dashboard: "http://localhost:3000/d/jvm-health?var-job=spring-boot-template&from=now-30m&to=now"

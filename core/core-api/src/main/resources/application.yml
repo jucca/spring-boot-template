@@ -1,0 +1,62 @@
+spring:
+  application:
+    name: spring-boot-template
+  profiles:
+    # Opt in explicitly for local DX (`./mvnw spring-boot:run` / IDE).
+    # Containers and non-local deploys must set SPRING_PROFILES_ACTIVE (see Dockerfile).
+    active: ${SPRING_PROFILES_ACTIVE:local}
+  threads:
+    virtual:
+      enabled: false
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+    baseline-on-migrate: false
+    locations: classpath:db/migration
+
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+  otlp:
+    metrics:
+      export:
+        url: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318}/v1/metrics
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318/v1/traces}
+    logging:
+      export:
+        otlp:
+          endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318/v1/logs}
+  tracing:
+    sampling:
+      probability: ${TRACE_SAMPLE_RATE:0.1}
+
+logging:
+  level:
+    root: INFO
+    com.example: INFO
+  pattern:
+    correlation: "[traceId=%mdc{traceId:-} spanId=%mdc{spanId:-}] "
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false

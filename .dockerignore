@@ -1,0 +1,45 @@
+# Keep the build context small — every byte not excluded ends up in the daemon's tarball.
+.git
+.github
+.gradle
+.idea
+.vscode
+.fleet
+.DS_Store
+.env
+.env.*
+
+# Build outputs (we build inside the container)
+**/build/
+**/target/
+**/out/
+**/.gradle/
+**/.m2/
+
+# IDE / OS / agent scratch
+*.iml
+*.swp
+Thumbs.db
+Desktop.ini
+.superpowers/
+.cursor/
+
+# Docs and ops (not needed inside the image)
+*.md
+local-stack/
+ARCHITECTURE.md
+AGENTS.md
+CLAUDE.md
+README.md
+docs/
+reference/
+Jenkinsfile
+
+# Test reports
+**/test-results/
+**/reports/
+**/surefire-reports/
+
+# Logs
+*.log
+logs/

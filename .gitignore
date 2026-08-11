@@ -1,0 +1,57 @@
+# Maven
+target/
+.mvn/timing.properties
+.mvn/wrapper/maven-wrapper.jar.lock
+
+# Spotless / legacy Gradle-style outputs (if any local leftovers)
+.gradle/
+build/
+out/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.fleet/
+.project
+.classpath
+.settings/
+*.swp
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+Desktop.ini
+ehthumbs.db
+
+# Env / secrets (never commit)
+.env
+.env.*
+!.env.example
+!**/.env.example
+settings.xml
+**/application-local-secrets.yml
+**/application-local-secrets.yaml
+
+# Generated sources / agent scratch
+**/generated/
+.superpowers/sdd/
+.cursor/
+
+# Logs / crash dumps
+logs/
+*.log
+hs_err_pid*
+replay_pid*
+
+# Sonar / coverage / test leftovers
+.scannerwork/
+**/jacoco.exec
+**/test-results/
+**/surefire-reports/
+**/failsafe-reports/
+
+# Local dumps (Maven build outputs already covered by target/)
+effective-pom.xml
+dependency-reduced-pom.xml
