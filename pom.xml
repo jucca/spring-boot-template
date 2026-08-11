@@ -37,7 +37,7 @@
         <otel-instrumentation.version>2.17.0</otel-instrumentation.version>
         <logstash-logback-encoder.version>8.0</logstash-logback-encoder.version>
         <spotless.version>3.9.0</spotless.version>
-        <sonar-maven-plugin.version>5.1.0.4751</sonar-maven-plugin.version>
+        <sonar-maven-plugin.version>5.7.0.6970</sonar-maven-plugin.version>
 
         <!-- Nexus placeholders — override via -D or settings profile -->
         <nexus.base.url>https://nexus.example.com</nexus.base.url>
