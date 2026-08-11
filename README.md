@@ -23,8 +23,8 @@ Base Spring Boot service for new development work. Use this repository as the st
 | Java | 17 |
 | Spring Boot | 4.1.0 |
 | Spring Modulith | 2.1.0 |
-| Spring Framework | 7.0.3 |
-| Hibernate ORM | 7.2.1 |
+| Spring Framework | 7.0.8 |
+| Hibernate ORM | 7.4.1 |
 | Jackson | 3.x (`tools.jackson.*`) |
 | Tomcat | 11.0.15 |
 | Maven | 3.9.9 (wrapper — use `./mvnw` or `.\mvnw.cmd` on Windows) |
